@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mafia 3D - Zodiac Edition</title>
+  <style>
+    :root {
+      --bg-dark: #090a0f;
+      --panel-bg: rgba(18, 20, 28, 0.78);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --gold: #f5b942;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --cyan: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #050608;
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* کانتینر شبیه‌ساز موبایل برای دسکتاپ و تمام صفحه برای موبایل */
+    #app-frame {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      max-height: 920px;
+      background: radial-gradient(circle at 50% 42%, #1d2233 0%, #090a0f 78%);
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255,255,255,0.08);
+    }
+
+    @media (min-width: 500px) {
+      #app-frame {
+        height: 92vh;
+        border-radius: 36px;
+      }
+    }
+
+    /* بوم سه‌بعدی */
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* لایه رابط کاربری */
+    #hud {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 16px 0 16px;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* هدر بالا */
+    .top-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .profile-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 10px 14px;
+    }
+
+    .profile-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar-ring {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+
+    .user-meta h2 {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+
+    .xp-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .lvl-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .xp-bar {
+      width: 90px;
+      height: 5px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      width: 68%;
+      height: 100%;
+      background: linear-gradient(90deg, #818cf8, #c084fc);
+    }
+
+    .icon-btn-sq {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* نوار دارایی‌ها و لیگ */
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(14, 16, 22, 0.65);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-size: 11px;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 9px;
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .stat-val {
+      font-weight: 700;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    /* وضعیت فاز بازی */
+    .phase-banner {
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    .phase-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #e2e8f0;
+    }
+
+    .phase-title span {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .players-online {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .speaking-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      background: rgba(46, 204, 113, 0.14);
+      border: 1px solid rgba(46, 204, 113, 0.4);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      box-shadow: 0 0 20px rgba(46, 204, 113, 0.2);
+      animation: pulseGlow 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+
+    /* برچسب‌های شناور روی میز سه‌بعدی */
+    #floating-labels {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .table-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 17, 24, 0.85);
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+      transition: border-color 0.2s, transform 0.1s;
+    }
+
+    .table-tag.active-speaker {
+      border-color: var(--green);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(46, 204, 113, 0.5);
+    }
+
+    .table-tag span {
+      display: block;
+      font-size: 7px;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    /* بخش پایین */
+    .bottom-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0 -16px;
+    }
+
+    .chat-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 0 16px;
+    }
+
+    .circle-action {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .circle-action:active { transform: scale(0.92); }
+
+    .chat-pill-btn {
+      flex: 1;
+      max-width: 210px;
+      height: 38px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border: none;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      transition: 0.2s;
+    }
+    .chat-pill-btn:active { transform: scale(0.96); }
+
+    /* پنل نقش و دکمه رای */
+    .role-card {
+      margin: 0 16px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .role-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .role-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan);
+      font-size: 18px;
+    }
+
+    .role-texts .lbl {
+      font-size: 9px;
+      color: var(--text-muted);
+      letter-spacing: 0.8px;
+      font-weight: 700;
+    }
+
+    .role-texts .val {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      margin-top: 1px;
+    }
+
+    .role-texts .status {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--green);
+      margin-top: 1px;
+    }
+
+    .vote-btn {
+      background: linear-gradient(135deg, #f8fafc, #cbd5e1);
+      color: #090a0f;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(255,255,255,0.15);
+      transition: 0.2s;
+    }
+    .vote-btn:hover { background: #fff; }
+    .vote-btn:active { transform: scale(0.95); }
+
+    /* نوار ناوبری پایین */
+    .bottom-nav {
+      background: rgba(11, 13, 19, 0.95);
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 8px 16px 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-muted);
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      transition: 0.2s;
+    }
+
+    .nav-item.active {
+      color: #fff;
+    }
+
+    .nav-item.active::after {
+      content: '';
+      width: 16px;
+      height: 2px;
+      background: var(--gold);
+      border-radius: 2px;
+      margin-top: 2px;
+    }
+
+    .badge {
+      position: absolute;
+      top: -4px;
+      right: -6px;
+      background: var(--red);
+      color: #fff;
+      font-size: 8px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 8px;
+    }
+
+    /* مودال رای‌گیری / چت */
+    #modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 6, 10, 0.82);
+      backdrop-filter: blur(8px);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px;
+    }
+
+    .modal-sheet {
+      background: #131620;
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      padding: 18px;
+      animation: slideUp 0.25s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .close-modal {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .vote-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .vote-target {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vote-target:hover {
+      border-color: var(--red);
+      background: rgba(231, 76, 60, 0.15);
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-frame">
+  <!-- بوم رندر سه بعدی -->
+  <div id="canvas-container"></div>
+
+  <!-- برچسب‌های شناور بالای سر بازیکنان روی میز -->
+  <div id="floating-labels"></div>
+
+  <!-- رابط کاربری اصلی -->
+  <div id="hud">
+    <div class="top-section">
+      <!-- نوار پروفایل -->
+      <div class="profile-bar interactive">
+        <div class="profile-left">
+          <div class="avatar-ring">♈</div>
+          <div class="user-meta">
+            <h2>ZODIAC</h2>
+            <div class="xp-wrap">
+              <span class="lvl-text">Lvl 12</span>
+              <div class="xp-bar"><div class="xp-fill"></div></div>
+            </div>
+          </div>
+        </div>
+        <button class="icon-btn-sq" title="Room ID">⧉</button>
+      </div>
+
+      <!-- نوار لیگ و سکه -->
+      <div class="stats-bar interactive">
+        <div class="stat-item">
+          <span style="font-size:15px;">🏆</span>
+          <div>
+            <span class="stat-label">LEGEND LEAGUE</span>
+            <span class="stat-val">3,210</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <span style="font-size:15px;">🪙</span>
+          <div>
+            <span class="stat-label">Coins</span>
+            <span class="stat-val" style="color:var(--gold);">75,400</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <span style="font-size:15px;">💎</span>
+          <div>
+            <span class="stat-label">Gems</span>
+            <span class="stat-val" style="color:#c084fc;">2,250</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- وضعیت فاز بحث -->
+      <div class="phase-banner">
+        <div class="phase-title">DISCUSSION PHASE: <span id="timer-display">01:28</span></div>
+        <div class="players-online">10 Players Online • Drag to Rotate Camera</div>
+        <div class="speaking-pill" id="speaker-banner">
+          <span>(((🎙️)))</span> <span id="speaker-name">P1: BATMAN SPEAKING</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- بخش پایین -->
+    <div class="bottom-section">
+      <div class="chat-row interactive">
+        <button class="circle-action" id="mic-toggle" title="Toggle Mic">🎙️</button>
+        <button class="chat-pill-btn" id="open-chat-btn">💬 DISCUSSION CHAT</button>
+        <button class="circle-action" id="reset-cam-btn" title="Reset Camera">⟲</button>
+      </div>
+
+      <div class="role-card interactive">
+        <div class="role-info">
+          <div class="role-icon">🕵️</div>
+          <div class="role-texts">
+            <div class="lbl">MY ROLE</div>
+            <div class="val">DETECTIVE <span style="color:var(--text-muted); font-weight:500;">(Secret)</span></div>
+            <div class="status" id="vote-status">ACTIVE</div>
+          </div>
+        </div>
+        <button class="vote-btn" id="open-vote-btn">VOTE PLAYER</button>
+      </div>
+
+      <div class="bottom-nav interactive">
+        <div class="nav-item active"><span>▶</span>PLAY</div>
+        <div class="nav-item"><span>💬</span>CHATS<span class="badge">3+</span></div>
+        <div class="nav-item"><span>🛒</span>SHOP</div>
+        <div class="nav-item"><span>👤</span>PROFILES</div>
+        <div class="nav-item"><span>⚙️</span>SETTINGS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال رای‌گیری -->
+  <div id="modal-overlay" class="interactive">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modal-title">CAST YOUR VOTE</h3>
+        <button class="close-modal" id="close-modal-btn">✕</button>
+      </div>
+      <div class="vote-grid" id="vote-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- لود کتابخانه Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+  // ۱. تنظیمات صحنه و دوربین Three.js
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x090a0f, 0.055);
+
+  const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+  
+  // زاویه دوربین ایزومتریک / دو و نیم بعدی مشابه عکس
+  let camAngle = 0;
+  let camHeight = 5.4;
+  let camRadius = 6.8;
+
+  function updateCameraPosition() {
+    camera.position.x = Math.sin(camAngle) * camRadius;
+    camera.position.z = Math.cos(camAngle) * camRadius;
+    camera.position.y = camHeight;
+    camera.lookAt(0, 0.65, 0);
+  }
+  updateCameraPosition();
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  container.appendChild(renderer.domElement);
+
+  // ۲. نورپردازی استودیویی و سینمایی
+  const ambientLight = new THREE.AmbientLight(0x64748b, 0.65);
+  scene.add(ambientLight);
+
+  // نور اصلی از بالای میز (Spotlight)
+  const spotLight = new THREE.SpotLight(0xfff1d6, 2.2);
+  spotLight.position.set(0, 8.5, 1.5);
+  spotLight.angle = Math.PI / 4;
+  spotLight.penumbra = 0.65;
+  spotLight.decay = 1.5;
+  spotLight.distance = 25;
+  spotLight.castShadow = true;
+  spotLight.shadow.mapSize.width = 1024;
+  spotLight.shadow.mapSize.height = 1024;
+  spotLight.shadow.bias = -0.0005;
+  scene.add(spotLight);
+
+  // نورهای رنگی لبه‌ای (Rim Lights) برای عمق بخشیدن به کاراکترهای لگو
+  const rimLightBlue = new THREE.PointLight(0x38bdf8, 1.1, 15);
+  rimLightBlue.position.set(-5, 3, -4);
+  scene.add(rimLightBlue);
+
+  const rimLightPurple = new THREE.PointLight(0xa855f7, 0.9, 15);
+  rimLightPurple.position.set(5, 3, -4);
+  scene.add(rimLightPurple);
+
+  // ۳. ساخت زمین و میز گرد مافیا
+  const floorGeo = new THREE.CircleGeometry(14, 48);
+  const floorMat = new THREE.MeshStandardMaterial({ 
+    color: 0x0b0d14, 
+    roughness: 0.85, 
+    metalness: 0.1 
+  });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // گروه میز
+  const tableGroup = new THREE.Group();
+  
+  // صفحه چوبی میز
+  const tableTopGeo = new THREE.CylinderGeometry(2.15, 2.15, 0.14, 48);
+  const tableTopMat = new THREE.MeshStandardMaterial({
+    color: 0x4a2c18,
+    roughness: 0.35,
+    metalness: 0.1
+  });
+  const tableTop = new THREE.Mesh(tableTopGeo, tableTopMat);
+  tableTop.position.y = 0.82;
+  tableTop.castShadow = true;
+  tableTop.receiveShadow = true;
+  tableGroup.add(tableTop);
+
+  // حلقه تزئینی طلایی دور لبه میز
+  const rimGeo = new THREE.TorusGeometry(2.15, 0.03, 16, 64);
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.8 });
+  const tableRim = new THREE.Mesh(rimGeo, rimMat);
+  tableRim.rotation.x = Math.PI / 2;
+  tableRim.position.y = 0.85;
+  tableGroup.add(tableRim);
+
+  // پایه وسط میز
+  const legGeo = new THREE.CylinderGeometry(0.32, 0.55, 0.82, 24);
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x26160c, roughness: 0.6 });
+  const tableLeg = new THREE.Mesh(legGeo, legMat);
+  tableLeg.position.y = 0.41;
+  tableLeg.castShadow = true;
+  tableGroup.add(tableLeg);
+
+  scene.add(tableGroup);
+
+  // ۴. داده‌های ۱۰ بازیکن دور میز (مشابه کاراکترهای عکس)
+  const playersData = [
+    { id: 1, name: "P1: BATMAN", torso: 0x1e293b, head: 0xfcd34d, hat: "batman", status: "SPEAKING" },
+    { id: 2, name: "P2: SPIDER-MAN", torso: 0xdc2626, head: 0xdc2626, hat: "spider", status: "VOTING" },
+    { id: 3, name: "P3: JOKER", torso: 0x7e22ce, head: 0xf8fafc, hat: "green_hair", status: "VOTING" },
+    { id: 4, name: "P4: DETECTIVE", torso: 0x78350f, head: 0xfde047, hat: "fedora", status: "VOTING" },
+    { id: 5, name: "P5: AGENT-X", torso: 0x0f172a, head: 0xfde047, hat: "hair_black", status: "VOTING" },
+    { id: 6, name: "P6: ZODIAC (YOU)", torso: 0x2563eb, head: 0xfde047, hat: "hood", status: "ACTIVE" },
+    { id: 7, name: "P7: DOCTOR", torso: 0xe2e8f0, head: 0xfde047, hat: "hair_brown", status: "VOTING" },
+    { id: 8, name: "P8: MAFIA BOSS", torso: 0x18181b, head: 0xfde047, hat: "tophat", status: "VOTING" },
+    { id: 9, name: "P9: SNIPER", torso: 0x15803d, head: 0xfde047, hat: "cap", status: "VOTING" },
+    { id: 10, name: "P10: HACKER", torso: 0xd97706, head: 0xfde047, hat: "hair_black", status: "VOTING" }
+  ];
+
+  const characterMeshes = [];
+  const labelContainer = document.getElementById('floating-labels');
+
+  // تابع ساخت کاراکتر سه‌بعدی استایل لگو + صندلی
+  function createLegoCharacter(player, angle, radius) {
+    const group = new THREE.Group();
+    const x = Math.sin(angle) * radius;
+    const z = Math.cos(angle) * radius;
+    group.position.set(x, 0, z);
+    group.lookAt(0, 0, 0); // نگاه به مرکز میز
+
+    // صندلی چوبی پشت کاراکتر
+    const chairGroup = new THREE.Group();
+    const chairMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.5 });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.52), chairMat);
+    seat.position.set(0, 0.45, -0.05);
+    seat.castShadow = true;
+    chairGroup.add(seat);
+
+    const backRest = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.65, 0.08), chairMat);
+    backRest.position.set(0, 0.78, -0.28);
+    backRest.castShadow = true;
+    chairGroup.add(backRest);
+    group.add(chairGroup);
+
+    // پاهای نشسته لگو
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.44), legMat);
+    legs.position.set(0, 0.56, 0.12);
+    legs.castShadow = true;
+    group.add(legs);
+
+    // تنه ذوزنقه‌ای لگو (Torso)
+    const torsoGeo = new THREE.CylinderGeometry(0.18, 0.23, 0.44, 4);
+    torsoGeo.rotateY(Math.PI / 4);
+    const torsoMat = new THREE.MeshStandardMaterial({ color: player.torso, roughness: 0.3 });
+    const torso = new THREE.Mesh(torsoGeo, torsoMat);
+    torso.position.set(0, 0.85, -0.04);
+    torso.castShadow = true;
+    group.add(torso);
+
+    // دست‌های لگو
+    const armGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.34, 12);
+    const leftArm = new THREE.Mesh(armGeo, torsoMat);
+    leftArm.position.set(0.24, 0.86, 0.06);
+    leftArm.rotation.x = -0.55;
+    leftArm.rotation.z = -0.15;
+    group.add(leftArm);
+
+    const rightArm = new THREE.Mesh(armGeo, torsoMat);
+    rightArm.position.set(-0.24, 0.86, 0.06);
+    rightArm.rotation.x = -0.55;
+    rightArm.rotation.z = 0.15;
+    group.add(rightArm);
+
+    // سر استوانه‌ای لگو (Head)
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 1.22, -0.04);
+
+    const headGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.26, 24);
+    const headMat = new THREE.MeshStandardMaterial({ color: player.head, roughness: 0.25 });
+    const headMesh = new THREE.Mesh(headGeo, headMat);
+    headMesh.castShadow = true;
+    headGroup.add(headMesh);
+
+    // چشم‌های لگو
+    const eyeGeo = new THREE.SphereGeometry(0.022, 8, 8);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: player.hat === 'spider' ? 0xffffff : 0x090a0f });
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeL.position.set(0.055, 0.02, 0.155);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeR.position.set(-0.055, 0.02, 0.155);
+    headGroup.add(eyeL, eyeR);
+
+    // کلاه یا موی اختصاصی هر کاراکتر
+    if (player.hat === 'batman') {
+      const cowl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.17, 0.17, 0.16, 24),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
+      );
+      cowl.position.y = 0.08;
+      const earGeo = new THREE.ConeGeometry(0.035, 0.14, 8);
+      const earMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+      const earL = new THREE.Mesh(earGeo, earMat);
+      earL.position.set(0.11, 0.2, 0);
+      const earR = new THREE.Mesh(earGeo, earMat);
+      earR.position.set(-0.11, 0.2, 0);
+      headGroup.add(cowl, earL, earR);
+    } else if (player.hat === 'fedora' || player.hat === 'tophat') {
+      const hatMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.6 });
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.02, 24), hatMat);
+      brim.position.y = 0.13;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.15, 24), hatMat);
+      crown.position.y = 0.2;
+      headGroup.add(brim, crown);
+    } else if (player.hat !== 'spider') {
+      const hairColor = player.hat === 'green_hair' ? 0x16a34a : (player.hat === 'hair_brown' ? 0x713f12 : 0x1e293b);
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.175, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.4 })
+      );
+      hair.position.y = 0.06;
+      headGroup.add(hair);
+    }
+
+    group.add(headGroup);
+
+    // چراغ نشانگر سبز/زرد روی میز جلوی هر بازیکن (مشابه عکس)
+    const tokenGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.02, 16);
+    const tokenMat = new THREE.MeshStandardMaterial({ 
+      color: 0x2ecc71, 
+      emissive: 0x2ecc71, 
+      emissiveIntensity: 0.6 
+    });
+    const token = new THREE.Mesh(tokenGeo, tokenMat);
+    token.position.set(0, 0.90, 0.85);
+    group.add(token);
+
+    // حلقه نورانی زیر صندلی برای نشان دادن نوبت صحبت
+    const ringGeo = new THREE.RingGeometry(0.38, 0.46, 32);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({ 
+      color: 0x2ecc71, 
+      side: THREE.DoubleSide, 
+      transparent: true, 
+      opacity: 0 
+    });
+    const speakerRing = new THREE.Mesh(ringGeo, ringMat);
+    speakerRing.position.y = 0.02;
+    group.add(speakerRing);
+
+    scene.add(group);
+
+    // ساخت برچسب HTML شناور روی میز
+    const labelEl = document.createElement('div');
+    labelEl.className = 'table-tag';
+    labelEl.innerHTML = `${player.name}<span>${player.status}</span>`;
+    labelContainer.appendChild(labelEl);
+
+    characterMeshes.push({
+      player,
+      group,
+      headGroup,
+      rightArm,
+      tokenMat,
+      ringMat,
+      labelEl,
+      anchorPos: new THREE.Vector3(x * 0.62, 1.05, z * 0.62) // محل قرارگیری برچسب روی میز
+    });
+  }
+
+  // چیدن ۱۰ بازیکن دور میز
+  playersData.forEach((p, idx) => {
+    // شروع چیدمان از روبه‌روی دوربین (بتمن در بالای میز)
+    const angle = Math.PI + (idx / playersData.length) * Math.PI * 2;
+    createLegoCharacter(p, angle, 2.55);
+  });
+
+  // ۵. کنترل چرخش دوربین با موس و لمس
+  let isDragging = false;
+  let prevX = 0;
+
+  container.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    prevX = e.clientX;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const deltaX = e.clientX - prevX;
+    prevX = e.clientX;
+    camAngle -= deltaX * 0.008;
+    updateCameraPosition();
+  });
+
+  window.addEventListener('pointerup', () => {
+    isDragging = false;
+  });
+
+  document.getElementById('reset-cam-btn').addEventListener('click', () => {
+    camAngle = 0;
+    updateCameraPosition();
+  });
+
+  // ۶. منطق زنده بازی (تایمر، تغییر نوبت صحبت، انیمیشن صحبت کردن و رأی‌گیری)
+  let currentSpeakerIndex = 0;
+  let timeRemaining = 88; // 01:28
+
+  setInterval(() => {
+    if (timeRemaining > 0) {
+      timeRemaining--;
+      const mins = String(Math.floor(timeRemaining / 60)).padStart(2, '0');
+      const secs = String(timeRemaining % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+    }
+  }, 1000);
+
+  // تغییر خودکار بازیکن در حال صحبت هر ۴ ثانیه برای نمایش پویایی صحنه
+  setInterval(() => {
+    currentSpeakerIndex = (currentSpeakerIndex + 1) % characterMeshes.length;
+    const active = characterMeshes[currentSpeakerIndex];
+    document.getElementById('speaker-name').textContent = `${active.player.name} SPEAKING`;
+  }, 4000);
+
+  // ۷. سیستم رأی‌گیری تعاملی (Vote Player)
+  const modalOverlay = document.getElementById('modal-overlay');
+  const voteList = document.getElementById('vote-list');
+
+  document.getElementById('open-vote-btn').addEventListener('click', () => {
+    document.getElementById('modal-title').textContent = "SELECT SUSPECT TO VOTE";
+    voteList.innerHTML = '';
+    playersData.forEach((p, idx) => {
+      if (p.id === 6) return; // خود بازیکن
+      const btn = document.createElement('button');
+      btn.className = 'vote-target';
+      btn.innerHTML = `<span>${p.name}</span> <span style="color:var(--red);">🎯 VOTE</span>`;
+      btn.onclick = () => {
+        // تغییر رنگ توکن بازیکن هدف به قرمز روی میز سه‌بعدی
+        characterMeshes[idx].tokenMat.color.setHex(0xe74c3c);
+        characterMeshes[idx].tokenMat.emissive.setHex(0xe74c3c);
+        characterMeshes[idx].labelEl.innerHTML = `${p.name}<span style="color:#e74c3c;">VOTED BY YOU</span>`;
+        document.getElementById('vote-status').textContent = `VOTED: ${p.name}`;
+        document.getElementById('vote-status').style.color = '#f5b942';
+        modalOverlay.style.display = 'none';
+      };
+      voteList.appendChild(btn);
+    });
+    modalOverlay.style.display = 'flex';
+  });
+
+  document.getElementById('close-modal-btn').addEventListener('click', () => {
+    modalOverlay.style.display = 'none';
+  });
+
+  // تغییر وضعیت میکروفون
+  let micOn = true;
+  document.getElementById('mic-toggle').addEventListener('click', function() {
+    micOn = !micOn;
+    this.style.borderColor = micOn ? 'rgba(255,255,255,0.12)' : '#e74c3c';
+    this.textContent = micOn ? '🎙️' : '🔇';
+  });
+
+  // ۸. حلقه رندرینگ و همگام‌سازی برچسب‌های سه‌بعدی با صفحه نمایش
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
+
+    characterMeshes.forEach((item, idx) => {
+      const isSpeaking = idx === currentSpeakerIndex;
+
+      // انیمیشن سر و دست هنگام صحبت کردن
+      if (isSpeaking) {
+        item.headGroup.rotation.y = Math.sin(elapsed * 5) * 0.22;
+        item.headGroup.position.y = 1.22 + Math.abs(Math.sin(elapsed * 8)) * 0.03;
+        item.rightArm.rotation.x = -0.75 + Math.sin(elapsed * 9) * 0.25;
+        item.ringMat.opacity = 0.55 + Math.sin(elapsed * 6) * 0.35;
+        item.labelEl.classList.add('active-speaker');
+      } else {
+        // انیمیشن تنفس آرام (Idle)
+        item.headGroup.rotation.y = Math.sin(elapsed * 1.2 + idx) * 0.06;
+        item.headGroup.position.y = 1.22 + Math.sin(elapsed * 2 + idx) * 0.008;
+        item.rightArm.rotation.x = -0.55;
+        item.ringMat.opacity = 0;
+        item.labelEl.classList.remove('active-speaker');
+      }
+
+      // تبدیل مختصات سه‌بعدی میز به مختصات دوبعدی صفحه برای برچسب‌ها
+      const tempV = item.anchorPos.clone();
+      tempV.project(camera);
+
+      const x = (tempV.x * 0.5 + 0.5) * container.clientWidth;
+      const y = (tempV.y * -0.5 + 0.5) * container.clientHeight;
+
+      item.labelEl.style.left = `${x}px`;
+      item.labelEl.style.top = `${y}px`;
+    });
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  // ریسپانسیو هنگام تغییر اندازه پنجره
+  window.addEventListener('resize', () => {
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  });
+</script>
+</body>
+</html>
